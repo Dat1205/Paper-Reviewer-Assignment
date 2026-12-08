@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.log
+.vscode/
+
+# Course lecture files unrelated to this project
+Tailieu/
+BaiTap-HTGQD (2).pdf
+Bao cao Phuong phap AHP va Ket hop Thong tin.pdf
+HeTGQD Chuong 1,2.pdf
+HeTGQD Chuong 3.pdf
+Prom.pdf
+Tổng hợp bài giải Ra quyết định*.pdf
+Gemini_Generated_Image_*.png
