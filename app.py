@@ -96,7 +96,7 @@ class ReviewerAssignmentApp(tk.Tk):
 
         ttk.Label(
             header,
-            text="HỆ TRỢ GIÚP QUYẾT ĐỊNH PHÂN CÔNG PHẢN BIỆN (JACCARD S_ij & 500 MẪU)",
+            text="HỆ TRỢ GIÚP QUYẾT ĐỊNH PHÂN CÔNG PHẢN BIỆN",
             font=("Segoe UI", 12, "bold"),
         ).pack(side=tk.LEFT)
 
