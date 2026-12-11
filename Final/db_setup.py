@@ -370,6 +370,8 @@ def build_database_from_huggingface(
     max_swj_papers: int = 300,
     max_f1000_papers: int = 500,
     use_cache: bool = True,
+    coi_rate: float = 0.10,
+    seed: int = 42,
 ) -> dict:
     """
     Fetch real peer-review data from Reviewerly/RottenReviews (SemanticWebJournal & F1000Journal),
@@ -466,16 +468,29 @@ def build_database_from_huggingface(
         # Compute TF-IDF similarity matrix
         sim_mat = _compute_tfidf_cosine_matrix(paper_texts, rev_texts)
 
-        score_rows = []
-        coi_total = 0
-        for i, pid in enumerate(paper_db_ids):
+        # Keep existing author-reviewer name-match COIs and add ~10% random COIs
+        rng = np.random.default_rng(seed + conf_id)
+        n_p, n_r = len(paper_db_ids), len(rev_keys)
+        coi_matrix = (rng.random(size=(n_p, n_r)) < coi_rate).astype(int)
+        for i in range(n_p):
             a_set = paper_author_sets[i]
             for j, rkey in enumerate(rev_keys):
+                if rkey in a_set:
+                    coi_matrix[i, j] = 1
+            min_valid = min(10, n_r)
+            if int(np.sum(coi_matrix[i] == 0)) < min_valid:
+                zero_candidates = [j for j, rkey in enumerate(rev_keys) if rkey not in a_set]
+                if zero_candidates:
+                    keep_n = min(min_valid, len(zero_candidates))
+                    chosen = rng.choice(zero_candidates, size=keep_n, replace=False)
+                    coi_matrix[i, chosen] = 0
+
+        score_rows = []
+        coi_total = int(np.sum(coi_matrix))
+        for i, pid in enumerate(paper_db_ids):
+            for j, rkey in enumerate(rev_keys):
                 rid = rev_key_to_db_id[rkey]
-                is_coi = 1 if rkey in a_set else 0
-                if is_coi:
-                    coi_total += 1
-                score_rows.append((pid, rid, float(sim_mat[i, j]), is_coi))
+                score_rows.append((pid, rid, float(sim_mat[i, j]), int(coi_matrix[i, j])))
 
         cur.executemany(
             "INSERT INTO score (paper_id, reviewer_id, similarity, COI) VALUES (?, ?, ?, ?)",
